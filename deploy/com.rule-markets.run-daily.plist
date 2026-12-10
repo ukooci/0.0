@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  每个美股交易日收盘后运行一次。本机时区 UTC+8：美东 16:00 收盘 = 本地次日 05:00（冬令时）/ 04:00（夏令时），
+  所以安排在本地 周二～周六 06:30。美股假期当天运行也无害：信号闸门会按 NYSE 日历判断数据新鲜度，纸面信号按日去重。
+  安装（确认后自行执行）：
+    cp deploy/com.rule-markets.run-daily.plist ~/Library/LaunchAgents/
+    launchctl load ~/Library/LaunchAgents/com.rule-markets.run-daily.plist
+  卸载：
+    launchctl unload ~/Library/LaunchAgents/com.rule-markets.run-daily.plist
+-->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.rule-markets.run-daily</string>
+  <key>ProgramArguments</key>
+  <array><string>/Users/a444/Desktop/AI/polymarket-alpha-engine/deploy/run_daily.sh</string></array>
+  <key>StartCalendarInterval</key>
+  <array>
+    <dict><key>Weekday</key><integer>2</integer><key>Hour</key><integer>6</integer><key>Minute</key><integer>30</integer></dict>
+    <dict><key>Weekday</key><integer>3</integer><key>Hour</key><integer>6</integer><key>Minute</key><integer>30</integer></dict>
+    <dict><key>Weekday</key><integer>4</integer><key>Hour</key><integer>6</integer><key>Minute</key><integer>30</integer></dict>
+    <dict><key>Weekday</key><integer>5</integer><key>Hour</key><integer>6</integer><key>Minute</key><integer>30</integer></dict>
+    <dict><key>Weekday</key><integer>6</integer><key>Hour</key><integer>6</integer><key>Minute</key><integer>30</integer></dict>
+  </array>
+  <key>StandardOutPath</key><string>/Users/a444/Desktop/AI/polymarket-alpha-engine/logs/launchd.out</string>
+  <key>StandardErrorPath</key><string>/Users/a444/Desktop/AI/polymarket-alpha-engine/logs/launchd.err</string>
+</dict>
+</plist>

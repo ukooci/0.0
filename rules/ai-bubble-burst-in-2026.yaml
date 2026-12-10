@@ -1,0 +1,76 @@
+# 规则 YAML：AI bubble burst in 2026?
+# 人工审核状态：DRAFT —— 由 Claude 起草，需人工逐条核对 source_quote 后把 reviewed 改为 true。
+# 所有计算只读本文件；规则原文每次运行重新拉取并比对哈希。
+market_slug: ai-bubble-burst-in-2026
+reviewed: false
+polymarket:
+  event_slug: ai-bubble-burst-by
+  gamma_market_slug: ai-industry-downturn-by-december-31-2026-857
+  question: "AI bubble burst in 2026?"
+  condition_id: "0x857398c4502bc725fef7efb3cd503a30d3e18e486ab8173fdf505a76cf83b168"
+resolution_deadline: 2026-12-31
+# 规则原文哈希：market.description（结算以它为准）与 event.description（含 90 天窗口的澄清段）分别校验
+rule_text_sha256: a1c672b01545a2bc23cd48e16874b56518d6fdc11b893aba4c8a13cccff9c8cf
+event_text_sha256: 5b73877a51357565ab72f26ee1cbd48b52abb319f1ab2496309498cec6025c8b
+
+# 原文："at least three of the following events have occurred within 90 days"
+# event 级原文澄清："three qualifying events must occur within a single 90-day window that ends no later than the market's final resolution deadline"
+combinator: {type: k_of_n, k: 3, window_days: 90}
+
+# 计算从哪天开始观察事件（窗口可以从今天之前开始）。原文举例全部为 2026 年日期，默认从 2026-01-01 起算。
+observation_start: 2026-01-01
+
+price_basis: split_adjusted_close_no_dividends   # yfinance auto_adjust=False 的 Close
+
+events:
+  - id: E1
+    kind: drawdown_from_ath
+    tickers: [NVDA]
+    threshold: 0.50
+    price_field: close
+    source_quote: "NVIDIA Corporation (NVDA) closing stock price is down 50% from its all-time high."
+  - id: E2
+    kind: drawdown_from_ath
+    tickers: [SOXX]
+    threshold: 0.40
+    price_field: close
+    source_quote: "iShares PHLX Semiconductor ETF (SOXX) closing stock price is down 40% from its all-time high."
+  - id: E3
+    kind: discrete_manual
+    description: OpenAI or Anthropic bankruptcy
+    hazard_per_month: 0.0      # 模型参数，由人设定
+    source_quote: "OpenAI, Inc. or Anthropic PBC declares bankruptcy."
+  - id: E4
+    kind: discrete_manual
+    description: OpenAI is acquired
+    hazard_per_month: 0.0
+    source_quote: "OpenAI, Inc. is acquired."
+  - id: E5
+    kind: streak_below
+    series: siliconData_h100_rental     # 手动录入 data/siliconData_h100_rental.csv（date,price）
+    level: 1.00
+    days: 5
+    sim_prob_to_deadline: 0.0   # 第一阶段：到结算日前触发的固定概率（触发日在剩余交易日中均匀分布）
+    source_quote: "H100 rental price falls to $1.00 or lower for five consecutive days, as shown on the SiliconData Silicon Index"
+  - id: E6
+    kind: drawdown_from_ath
+    tickers: [TSM, ASML, AVGO, ANET, SMCI]
+    any_of: true
+    threshold: 0.50
+    price_field: close
+    source_quote: "Major AI Hardware Supplier Collapse: ... (TSM), ... (ASML), ... (AVGO), ... (ANET), or ... (SMCI), closing stock price is down 50% from its all-time high."
+
+ambiguities:
+  - id: crossing_vs_state
+    text: 事件若在窗口开始前已满足（如 SMCI 2024 年起已跌超 50%），是否算入窗口
+    A: 穿越式 —— 窗口内发生一次从未满足到满足的穿越才算（E6 任一标的各自穿越即算）
+    B: 状态式 —— 窗口内任一交易日收盘满足条件就算
+  - id: ath_basis
+    text: ATH 用收盘价还是盘中价；是否做拆股/分红调整
+    default: 收盘价，拆股调整、不含分红（原文写的是 "closing stock price ... from its all-time high"）
+  - id: window_span
+    text: “90-day window” 的边界 —— 默认三个事件日期都落在连续 90 个日历日内（最晚日期 − 最早日期 ≤ 89 天）
+  - id: observation_start
+    text: 2026 年之前（市场创建于 2025-11-20）发生的事件是否可计入；由于窗口最长 90 天，只影响 2026-01 之前的历史，对当前判断无影响
+  - id: e5_streak_days
+    text: “five consecutive days” 是日历日还是指数发布日；默认按 CSV 中连续的数据点计
